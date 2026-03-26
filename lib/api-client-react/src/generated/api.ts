@@ -18,6 +18,7 @@ import type {
 
 import type {
   AnalyzeFileBody,
+  AnalyzeUrlBody,
   ErrorResponse,
   HealthStatus,
   ScanResult,
@@ -193,4 +194,91 @@ export const useAnalyzeFile = <
   TContext
 > => {
   return useMutation(getAnalyzeFileMutationOptions(options));
+};
+
+/**
+ * Fetches and analyzes a URL and returns a threat assessment
+ * @summary Analyze a URL for threats/phishing
+ */
+export const getAnalyzeUrlUrl = () => {
+  return `/api/scanner/analyze-url`;
+};
+
+export const analyzeUrl = async (
+  analyzeUrlBody: AnalyzeUrlBody,
+  options?: RequestInit,
+): Promise<ScanResult> => {
+  return customFetch<ScanResult>(getAnalyzeUrlUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(analyzeUrlBody),
+  });
+};
+
+export const getAnalyzeUrlMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof analyzeUrl>>,
+    TError,
+    { data: BodyType<AnalyzeUrlBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof analyzeUrl>>,
+  TError,
+  { data: BodyType<AnalyzeUrlBody> },
+  TContext
+> => {
+  const mutationKey = ["analyzeUrl"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof analyzeUrl>>,
+    { data: BodyType<AnalyzeUrlBody> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return analyzeUrl(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type AnalyzeUrlMutationResult = NonNullable<
+  Awaited<ReturnType<typeof analyzeUrl>>
+>;
+export type AnalyzeUrlMutationBody = BodyType<AnalyzeUrlBody>;
+export type AnalyzeUrlMutationError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary Analyze a URL for threats/phishing
+ */
+export const useAnalyzeUrl = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof analyzeUrl>>,
+    TError,
+    { data: BodyType<AnalyzeUrlBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof analyzeUrl>>,
+  TError,
+  { data: BodyType<AnalyzeUrlBody> },
+  TContext
+> => {
+  return useMutation(getAnalyzeUrlMutationOptions(options));
 };

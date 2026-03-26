@@ -1,11 +1,14 @@
+const ANALYSIS_CHUNK_SIZE = 5 * 1024 * 1024; // 5MB max chunk sent for analysis
+
 /**
- * Reads a File object and converts its content to a Base64 encoded string.
- * It strips the "data:...;base64," prefix.
+ * Reads a File object (or a 5MB leading chunk for large files) and converts
+ * its content to a Base64 encoded string. Strips the "data:...;base64," prefix.
  */
 export async function fileToBase64(file: File): Promise<string> {
+  const blob = file.size > ANALYSIS_CHUNK_SIZE ? file.slice(0, ANALYSIS_CHUNK_SIZE) : file;
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
-    reader.readAsDataURL(file);
+    reader.readAsDataURL(blob);
     reader.onload = () => {
       if (typeof reader.result === 'string') {
         const base64 = reader.result.split(',')[1];

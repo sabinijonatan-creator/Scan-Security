@@ -50,3 +50,36 @@ export const AnalyzeFileResponse = zod.object({
     .describe("Recommendations for the user"),
   analyzedAt: zod.string().describe("ISO timestamp of the analysis"),
 });
+
+/**
+ * Fetches and analyzes a URL and returns a threat assessment
+ * @summary Analyze a URL for threats/phishing
+ */
+export const AnalyzeUrlBody = zod.object({
+  url: zod.string().describe("The URL to analyze"),
+});
+
+export const AnalyzeUrlResponse = zod.object({
+  verdict: zod
+    .enum(["safe", "suspicious", "dangerous"])
+    .describe("Overall threat verdict"),
+  riskScore: zod
+    .number()
+    .describe("Risk score from 0 (safe) to 100 (very dangerous)"),
+  summary: zod.string().describe("Brief summary of the analysis"),
+  threats: zod
+    .array(
+      zod.object({
+        type: zod.string().describe("Type of threat or indicator"),
+        description: zod.string().describe("Description of the threat"),
+        severity: zod
+          .enum(["low", "medium", "high", "critical"])
+          .describe("Severity level"),
+      }),
+    )
+    .describe("List of detected threats or suspicious indicators"),
+  recommendations: zod
+    .array(zod.string())
+    .describe("Recommendations for the user"),
+  analyzedAt: zod.string().describe("ISO timestamp of the analysis"),
+});

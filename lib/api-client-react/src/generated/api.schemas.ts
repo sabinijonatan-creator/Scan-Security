@@ -69,6 +69,11 @@ export interface ScanResult {
   analyzedAt: string;
 }
 
+export interface AnalyzeUrlBody {
+  /** The URL to analyze */
+  url: string;
+}
+
 export interface ErrorResponse {
   error: string;
 }

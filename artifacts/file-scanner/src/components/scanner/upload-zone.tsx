@@ -6,7 +6,7 @@ interface UploadZoneProps {
   onUpload: (file: File) => void;
 }
 
-const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10MB
+const MAX_FILE_SIZE = 2000 * 1024 * 1024; // 2000MB
 
 export function UploadZone({ onUpload }: UploadZoneProps) {
   const [isDragging, setIsDragging] = useState(false);
@@ -17,7 +17,7 @@ export function UploadZone({ onUpload }: UploadZoneProps) {
     if (!file) return;
     
     if (file.size > MAX_FILE_SIZE) {
-      setError(`El archivo "${file.name}" (${formatBytes(file.size)}) supera el límite de 10MB.`);
+      setError(`El archivo "${file.name}" (${formatBytes(file.size)}) supera el límite de 2000MB.`);
       return;
     }
     
@@ -75,7 +75,7 @@ export function UploadZone({ onUpload }: UploadZoneProps) {
 
         <div className="flex items-center gap-2 px-3 py-1.5 rounded-md bg-slate-950 border border-slate-800 text-xs font-mono text-slate-400">
           <FileWarning className="w-3.5 h-3.5" />
-          <span>Límite de tamaño: 10MB</span>
+          <span>Límite de tamaño: 2000MB</span>
         </div>
 
         <input 

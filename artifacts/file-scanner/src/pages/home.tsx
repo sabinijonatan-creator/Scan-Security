@@ -1,59 +1,72 @@
 import { useState } from "react";
-import { ShieldCheck, OctagonAlert } from "lucide-react";
+import { ShieldCheck, OctagonAlert, File, Link } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
-import { useAnalyzeFile } from "@workspace/api-client-react";
+import { useAnalyzeFile, useAnalyzeUrl } from "@workspace/api-client-react";
 import { fileToBase64 } from "@/lib/file-utils";
 
 import { UploadZone } from "@/components/scanner/upload-zone";
 import { ScanAnimation } from "@/components/scanner/scan-animation";
 import { ResultDashboard } from "@/components/scanner/result-dashboard";
+import { UrlZone } from "@/components/scanner/url-zone";
+
+type Tab = "file" | "url";
 
 export default function Home() {
-  const { mutate, isPending, data, error, reset } = useAnalyzeFile();
+  const [activeTab, setActiveTab] = useState<Tab>("file");
+
+  const fileMutation = useAnalyzeFile();
+  const urlMutation = useAnalyzeUrl();
+
   const [currentFileName, setCurrentFileName] = useState<string>("");
+  const [currentUrl, setCurrentUrl] = useState<string>("");
+
+  const isPending = fileMutation.isPending || urlMutation.isPending;
+  const data = fileMutation.data ?? urlMutation.data;
+  const error = fileMutation.error ?? urlMutation.error;
 
   const handleUpload = async (file: File) => {
     try {
       setCurrentFileName(file.name);
       const base64 = await fileToBase64(file);
-      
-      mutate({
+      fileMutation.mutate({
         data: {
           fileName: file.name,
           fileSize: file.size,
           mimeType: file.type || "application/octet-stream",
-          fileContent: base64
-        }
+          fileContent: base64,
+        },
       });
     } catch (err) {
       console.error("Error processing file:", err);
-      // Let the mutation error state handle it if it fails in API,
-      // but if file read fails, we might need a local error state.
-      // For simplicity, we assume fileToBase64 works.
     }
+  };
+
+  const handleUrlScan = (url: string) => {
+    setCurrentUrl(url);
+    urlMutation.mutate({ data: { url } });
   };
 
   const handleReset = () => {
     setCurrentFileName("");
-    reset();
+    setCurrentUrl("");
+    fileMutation.reset();
+    urlMutation.reset();
   };
+
+  const scanTarget = currentUrl || currentFileName;
 
   return (
     <div className="min-h-screen bg-[#060913] text-slate-200 font-sans relative flex flex-col overflow-hidden">
-      {/* Background Image */}
-      <div 
+      <div
         className="fixed inset-0 z-0 bg-cover bg-center bg-no-repeat opacity-[0.15] mix-blend-screen"
         style={{ backgroundImage: `url(${import.meta.env.BASE_URL}images/cyber-bg.png)` }}
       />
-      
-      {/* Top Gradient Overlay */}
       <div className="fixed inset-0 z-0 bg-gradient-to-b from-cyan-900/10 via-transparent to-transparent pointer-events-none" />
 
       <main className="flex-1 w-full max-w-6xl mx-auto p-4 md:p-8 lg:p-12 z-10 relative flex flex-col">
-        
-        {/* Header */}
+
         <header className="mb-10 md:mb-16 text-center space-y-4 pt-8">
-          <motion.div 
+          <motion.div
             initial={{ scale: 0.8, opacity: 0 }}
             animate={{ scale: 1, opacity: 1 }}
             transition={{ duration: 0.5 }}
@@ -61,8 +74,8 @@ export default function Home() {
           >
             <ShieldCheck className="w-10 h-10 text-cyan-400" />
           </motion.div>
-          
-          <motion.h1 
+
+          <motion.h1
             initial={{ y: 20, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
             transition={{ duration: 0.5, delay: 0.1 }}
@@ -70,8 +83,8 @@ export default function Home() {
           >
             Neural Shield
           </motion.h1>
-          
-          <motion.p 
+
+          <motion.p
             initial={{ y: 20, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
             transition={{ duration: 0.5, delay: 0.2 }}
@@ -81,16 +94,15 @@ export default function Home() {
           </motion.p>
         </header>
 
-        {/* Dynamic Content Area */}
         <div className="flex-1 flex flex-col items-center justify-center w-full">
           <AnimatePresence mode="wait">
             {isPending ? (
               <motion.div key="scanning" exit={{ opacity: 0, scale: 0.95 }} className="w-full">
-                <ScanAnimation fileName={currentFileName} />
+                <ScanAnimation fileName={scanTarget} />
               </motion.div>
             ) : error ? (
-              <motion.div 
-                key="error" 
+              <motion.div
+                key="error"
                 initial={{ opacity: 0, scale: 0.95 }}
                 animate={{ opacity: 1, scale: 1 }}
                 exit={{ opacity: 0, scale: 0.95 }}
@@ -102,10 +114,10 @@ export default function Home() {
                 <div>
                   <h3 className="text-xl font-display font-bold text-slate-200 mb-2">Error en el análisis</h3>
                   <p className="text-sm text-slate-400">
-                    {(error as any)?.message || "No se pudo completar el escaneo. El servidor no respondió o el archivo es inválido."}
+                    {(error as any)?.message || "No se pudo completar el escaneo."}
                   </p>
                 </div>
-                <button 
+                <button
                   onClick={handleReset}
                   className="px-6 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg font-medium text-sm transition-colors border border-slate-700 w-full"
                 >
@@ -117,8 +129,56 @@ export default function Home() {
                 <ResultDashboard result={data} onReset={handleReset} />
               </motion.div>
             ) : (
-              <motion.div key="upload" exit={{ opacity: 0, y: -20 }} className="w-full">
-                <UploadZone onUpload={handleUpload} />
+              <motion.div key="upload" exit={{ opacity: 0, y: -20 }} className="w-full max-w-2xl mx-auto">
+                {/* Tabs */}
+                <div className="flex items-center gap-1 p-1 mb-6 bg-slate-900/60 border border-slate-800 rounded-xl w-fit mx-auto">
+                  <button
+                    onClick={() => setActiveTab("file")}
+                    className={`flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-medium transition-all duration-200 ${
+                      activeTab === "file"
+                        ? "bg-cyan-500/15 text-cyan-400 border border-cyan-500/30 shadow-[0_0_12px_rgba(0,255,255,0.08)]"
+                        : "text-slate-400 hover:text-slate-200"
+                    }`}
+                  >
+                    <File className="w-4 h-4" />
+                    Archivo
+                  </button>
+                  <button
+                    onClick={() => setActiveTab("url")}
+                    className={`flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-medium transition-all duration-200 ${
+                      activeTab === "url"
+                        ? "bg-cyan-500/15 text-cyan-400 border border-cyan-500/30 shadow-[0_0_12px_rgba(0,255,255,0.08)]"
+                        : "text-slate-400 hover:text-slate-200"
+                    }`}
+                  >
+                    <Link className="w-4 h-4" />
+                    URL
+                  </button>
+                </div>
+
+                <AnimatePresence mode="wait">
+                  {activeTab === "file" ? (
+                    <motion.div
+                      key="file-tab"
+                      initial={{ opacity: 0, x: -10 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      exit={{ opacity: 0, x: 10 }}
+                      transition={{ duration: 0.2 }}
+                    >
+                      <UploadZone onUpload={handleUpload} />
+                    </motion.div>
+                  ) : (
+                    <motion.div
+                      key="url-tab"
+                      initial={{ opacity: 0, x: 10 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      exit={{ opacity: 0, x: -10 }}
+                      transition={{ duration: 0.2 }}
+                    >
+                      <UrlZone onScan={handleUrlScan} />
+                    </motion.div>
+                  )}
+                </AnimatePresence>
               </motion.div>
             )}
           </AnimatePresence>

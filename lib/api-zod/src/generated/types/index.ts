@@ -7,6 +7,7 @@
  */
 
 export * from "./analyzeFileBody";
+export * from "./analyzeUrlBody";
 export * from "./errorResponse";
 export * from "./healthStatus";
 export * from "./scanResult";

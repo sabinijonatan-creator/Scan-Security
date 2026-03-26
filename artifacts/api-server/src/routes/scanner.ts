@@ -3,6 +3,8 @@ import { openai } from "@workspace/integrations-openai-ai-server";
 import {
   AnalyzeFileBody,
   AnalyzeFileResponse,
+  AnalyzeUrlBody,
+  AnalyzeUrlResponse,
 } from "@workspace/api-zod";
 
 const router: IRouter = Router();
@@ -110,6 +112,109 @@ Rules:
   } catch (err) {
     req.log.error({ err }, "Error calling OpenAI API");
     res.status(500).json({ error: "Error interno del servidor al analizar" });
+  }
+});
+
+router.post("/scanner/analyze-url", async (req, res) => {
+  const parseResult = AnalyzeUrlBody.safeParse(req.body);
+  if (!parseResult.success) {
+    res.status(400).json({ error: "URL inválida en la solicitud" });
+    return;
+  }
+
+  const { url } = parseResult.data;
+
+  let urlContent = "";
+  let fetchError = "";
+  try {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 10000);
+    const response = await fetch(url, {
+      signal: controller.signal,
+      headers: { "User-Agent": "Mozilla/5.0 (compatible; NeuralShield/1.0)" },
+    });
+    clearTimeout(timeout);
+    const text = await response.text();
+    urlContent = text.slice(0, 50000);
+  } catch (err: unknown) {
+    fetchError = err instanceof Error ? err.message : "No se pudo obtener el contenido de la URL";
+  }
+
+  const prompt = `You are a cybersecurity expert analyzing a URL for potential threats such as phishing, malware, scams, and dangerous content.
+
+URL being analyzed: ${url}
+
+${urlContent ? `Page content preview (first 50000 chars):
+\`\`\`
+${urlContent}
+\`\`\`` : `Could not fetch page content. Error: ${fetchError}
+Analyze the URL itself for suspicious patterns.`}
+
+Analyze this URL and provide a threat assessment. Look for:
+1. Phishing indicators (fake login pages, brand impersonation, deceptive domains)
+2. Malware distribution (drive-by downloads, exploit kits, suspicious scripts)
+3. Suspicious domain patterns (typosquatting, homograph attacks, suspicious TLDs)
+4. Scam content (fake prizes, social engineering, false urgency)
+5. Hidden redirects or suspicious JavaScript
+6. Known malicious patterns (obfuscated code, data exfiltration)
+7. Suspicious forms collecting sensitive data
+8. Misleading content designed to steal credentials
+9. Cryptocurrency scams or investment fraud
+10. Suspicious iframes or third-party includes
+
+Respond ONLY with a valid JSON object with this exact structure:
+{
+  "verdict": "safe" | "suspicious" | "dangerous",
+  "riskScore": <number 0-100>,
+  "summary": "<brief 1-2 sentence summary in Spanish>",
+  "threats": [
+    {
+      "type": "<threat type>",
+      "description": "<description in Spanish>",
+      "severity": "low" | "medium" | "high" | "critical"
+    }
+  ],
+  "recommendations": ["<recommendation in Spanish>"],
+  "analyzedAt": "<ISO 8601 timestamp>"
+}
+
+Rules:
+- riskScore: 0-10 = safe, 11-40 = low risk, 41-70 = suspicious, 71-100 = dangerous
+- verdict must match riskScore: safe if 0-40, suspicious if 41-70, dangerous if 71-100
+- If no threats found, threats array should be empty
+- The summary, threat descriptions, and recommendations MUST be in Spanish`;
+
+  try {
+    const response = await openai.chat.completions.create({
+      model: "gpt-5.2",
+      max_completion_tokens: 2000,
+      messages: [{ role: "user", content: prompt }],
+    });
+
+    const rawContent = response.choices[0]?.message?.content ?? "{}";
+
+    let analysisResult: unknown;
+    try {
+      const jsonMatch = rawContent.match(/\{[\s\S]*\}/);
+      if (!jsonMatch) throw new Error("No JSON found in response");
+      analysisResult = JSON.parse(jsonMatch[0]);
+    } catch {
+      req.log.error({ rawContent }, "Failed to parse AI response as JSON");
+      res.status(500).json({ error: "Error al analizar la URL" });
+      return;
+    }
+
+    const scanResult = AnalyzeUrlResponse.safeParse(analysisResult);
+    if (!scanResult.success) {
+      req.log.error({ errors: scanResult.error.errors, analysisResult }, "URL AI response failed validation");
+      res.status(500).json({ error: "Respuesta de análisis inválida" });
+      return;
+    }
+
+    res.json(scanResult.data);
+  } catch (err) {
+    req.log.error({ err }, "Error calling OpenAI API for URL analysis");
+    res.status(500).json({ error: "Error interno del servidor al analizar la URL" });
   }
 });
 

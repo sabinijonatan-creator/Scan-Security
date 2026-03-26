@@ -56,6 +56,37 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+  /scanner/analyze-url:
+    post:
+      operationId: analyzeUrl
+      tags: [scanner]
+      summary: Analyze a URL for threats/phishing
+      description: Fetches and analyzes a URL and returns a threat assessment
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AnalyzeUrlBody"
+      responses:
+        "200":
+          description: Analysis result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ScanResult"
+        "400":
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: Server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
 components:
   schemas:
     HealthStatus:
@@ -135,6 +166,14 @@ components:
         - type
         - description
         - severity
+    AnalyzeUrlBody:
+      type: object
+      properties:
+        url:
+          type: string
+          description: The URL to analyze
+      required:
+        - url
     ErrorResponse:
       type: object
       properties:
