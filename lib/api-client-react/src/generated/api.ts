@@ -5,18 +5,26 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import type {
+  MutationFunction,
   QueryFunction,
   QueryKey,
+  UseMutationOptions,
+  UseMutationResult,
   UseQueryOptions,
   UseQueryResult,
 } from "@tanstack/react-query";
 
-import type { HealthStatus } from "./api.schemas";
+import type {
+  AnalyzeFileBody,
+  ErrorResponse,
+  HealthStatus,
+  ScanResult,
+} from "./api.schemas";
 
 import { customFetch } from "../custom-fetch";
-import type { ErrorType } from "../custom-fetch";
+import type { ErrorType, BodyType } from "../custom-fetch";
 
 type AwaitedInput<T> = PromiseLike<T> | T;
 
@@ -99,3 +107,90 @@ export function useHealthCheck<
 
   return { ...query, queryKey: queryOptions.queryKey };
 }
+
+/**
+ * Analyzes the uploaded file content and returns a threat assessment
+ * @summary Analyze a file for malware/threats
+ */
+export const getAnalyzeFileUrl = () => {
+  return `/api/scanner/analyze`;
+};
+
+export const analyzeFile = async (
+  analyzeFileBody: AnalyzeFileBody,
+  options?: RequestInit,
+): Promise<ScanResult> => {
+  return customFetch<ScanResult>(getAnalyzeFileUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(analyzeFileBody),
+  });
+};
+
+export const getAnalyzeFileMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof analyzeFile>>,
+    TError,
+    { data: BodyType<AnalyzeFileBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof analyzeFile>>,
+  TError,
+  { data: BodyType<AnalyzeFileBody> },
+  TContext
+> => {
+  const mutationKey = ["analyzeFile"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof analyzeFile>>,
+    { data: BodyType<AnalyzeFileBody> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return analyzeFile(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type AnalyzeFileMutationResult = NonNullable<
+  Awaited<ReturnType<typeof analyzeFile>>
+>;
+export type AnalyzeFileMutationBody = BodyType<AnalyzeFileBody>;
+export type AnalyzeFileMutationError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary Analyze a file for malware/threats
+ */
+export const useAnalyzeFile = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof analyzeFile>>,
+    TError,
+    { data: BodyType<AnalyzeFileBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof analyzeFile>>,
+  TError,
+  { data: BodyType<AnalyzeFileBody> },
+  TContext
+> => {
+  return useMutation(getAnalyzeFileMutationOptions(options));
+};

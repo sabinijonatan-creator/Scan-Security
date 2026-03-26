@@ -1,0 +1,12 @@
+packages:
+  "framer-motion": "For smooth scanning animations and page transitions"
+  "lucide-react": "For beautiful vector icons"
+
+images:
+  - path: "artifacts/file-scanner/public/images/cyber-bg.png"
+    description: "Dark, abstract cybersecurity background with subtle glowing data grid lines and hex codes in deep blue and teal. Very dark, moody, cinematic lighting, suitable for a professional cybersecurity app background."
+    aspect_ratio: "16:9"
+
+notes:
+  - Expecting React Query hooks to be exported from @workspace/api-client-react
+  - API accepts Base64 encoded file content

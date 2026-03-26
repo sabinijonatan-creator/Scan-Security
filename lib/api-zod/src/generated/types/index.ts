@@ -6,4 +6,10 @@
  * OpenAPI spec version: 0.1.0
  */
 
+export * from "./analyzeFileBody";
+export * from "./errorResponse";
 export * from "./healthStatus";
+export * from "./scanResult";
+export * from "./scanResultVerdict";
+export * from "./threatDetail";
+export * from "./threatDetailSeverity";

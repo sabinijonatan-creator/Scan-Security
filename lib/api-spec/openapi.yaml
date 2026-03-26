@@ -1,6 +1,5 @@
 openapi: 3.1.0
 info:
-  # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
   description: API specification
@@ -10,6 +9,8 @@ servers:
 tags:
   - name: health
     description: Health operations
+  - name: scanner
+    description: File scanning operations
 paths:
   /healthz:
     get:
@@ -24,6 +25,37 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+  /scanner/analyze:
+    post:
+      operationId: analyzeFile
+      tags: [scanner]
+      summary: Analyze a file for malware/threats
+      description: Analyzes the uploaded file content and returns a threat assessment
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AnalyzeFileBody"
+      responses:
+        "200":
+          description: Analysis result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ScanResult"
+        "400":
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: Server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
 components:
   schemas:
     HealthStatus:
@@ -33,4 +65,80 @@ components:
           type: string
       required:
         - status
-
+    AnalyzeFileBody:
+      type: object
+      properties:
+        fileName:
+          type: string
+          description: Name of the file
+        fileContent:
+          type: string
+          description: Base64-encoded file content
+        fileSize:
+          type: number
+          description: File size in bytes
+        mimeType:
+          type: string
+          description: MIME type of the file
+      required:
+        - fileName
+        - fileContent
+        - fileSize
+        - mimeType
+    ScanResult:
+      type: object
+      properties:
+        verdict:
+          type: string
+          enum: [safe, suspicious, dangerous]
+          description: Overall threat verdict
+        riskScore:
+          type: number
+          description: Risk score from 0 (safe) to 100 (very dangerous)
+        summary:
+          type: string
+          description: Brief summary of the analysis
+        threats:
+          type: array
+          items:
+            $ref: "#/components/schemas/ThreatDetail"
+          description: List of detected threats or suspicious indicators
+        recommendations:
+          type: array
+          items:
+            type: string
+          description: Recommendations for the user
+        analyzedAt:
+          type: string
+          description: ISO timestamp of the analysis
+      required:
+        - verdict
+        - riskScore
+        - summary
+        - threats
+        - recommendations
+        - analyzedAt
+    ThreatDetail:
+      type: object
+      properties:
+        type:
+          type: string
+          description: Type of threat or indicator
+        description:
+          type: string
+          description: Description of the threat
+        severity:
+          type: string
+          enum: [low, medium, high, critical]
+          description: Severity level
+      required:
+        - type
+        - description
+        - severity
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+      required:
+        - error

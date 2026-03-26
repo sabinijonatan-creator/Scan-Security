@@ -8,3 +8,67 @@
 export interface HealthStatus {
   status: string;
 }
+
+export interface AnalyzeFileBody {
+  /** Name of the file */
+  fileName: string;
+  /** Base64-encoded file content */
+  fileContent: string;
+  /** File size in bytes */
+  fileSize: number;
+  /** MIME type of the file */
+  mimeType: string;
+}
+
+/**
+ * Overall threat verdict
+ */
+export type ScanResultVerdict =
+  (typeof ScanResultVerdict)[keyof typeof ScanResultVerdict];
+
+export const ScanResultVerdict = {
+  safe: "safe",
+  suspicious: "suspicious",
+  dangerous: "dangerous",
+} as const;
+
+/**
+ * Severity level
+ */
+export type ThreatDetailSeverity =
+  (typeof ThreatDetailSeverity)[keyof typeof ThreatDetailSeverity];
+
+export const ThreatDetailSeverity = {
+  low: "low",
+  medium: "medium",
+  high: "high",
+  critical: "critical",
+} as const;
+
+export interface ThreatDetail {
+  /** Type of threat or indicator */
+  type: string;
+  /** Description of the threat */
+  description: string;
+  /** Severity level */
+  severity: ThreatDetailSeverity;
+}
+
+export interface ScanResult {
+  /** Overall threat verdict */
+  verdict: ScanResultVerdict;
+  /** Risk score from 0 (safe) to 100 (very dangerous) */
+  riskScore: number;
+  /** Brief summary of the analysis */
+  summary: string;
+  /** List of detected threats or suspicious indicators */
+  threats: ThreatDetail[];
+  /** Recommendations for the user */
+  recommendations: string[];
+  /** ISO timestamp of the analysis */
+  analyzedAt: string;
+}
+
+export interface ErrorResponse {
+  error: string;
+}
